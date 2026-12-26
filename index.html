@@ -395,6 +395,26 @@
           </div>
           <input id="importFileInput" type="file" accept=".json,application/json" hidden>
         </section>
+
+        <section class="settings-section update-section" aria-labelledby="updateSettingsTitle">
+          <div class="settings-section-head">
+            <h3 id="updateSettingsTitle">App-Update</h3>
+            <span id="updateStatusBadge" class="update-status-badge" data-status="idle">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="updateStatusBadgeText">Aktuell</span>
+            </span>
+          </div>
+          <div class="update-current">
+            <span class="update-current-mark"><span class="icon" data-icon="refresh" aria-hidden="true"></span></span>
+            <div class="update-current-copy">
+              <strong>Muzi Notes <span id="currentVersionLabel">1.1.0</span></strong>
+              <span id="updateStatusText">Automatische Updateprüfung aktiv.</span>
+            </div>
+            <button id="checkUpdateBtn" class="secondary-btn update-check-btn" type="button">Nach Updates suchen</button>
+          </div>
+          <ul id="updateReleaseNotes" class="update-notes" hidden></ul>
+          <p id="updateLastChecked" class="field-help update-last-checked">Zuletzt geprüft: noch nicht.</p>
+        </section>
       </div>
 
       <footer class="modal-foot">
@@ -405,6 +425,19 @@
         </div>
       </footer>
     </section>
+  </div>
+
+  <!-- ============================================================= -->
+  <!-- Update-Hinweis                                                 -->
+  <!-- ============================================================= -->
+  <div id="updateBanner" class="update-banner" role="status" aria-live="polite" hidden>
+    <span class="update-banner-icon"><span class="icon" data-icon="refresh" aria-hidden="true"></span></span>
+    <div class="update-banner-copy">
+      <strong>Neue Version verfügbar</strong>
+      <span id="updateBannerText">Ein Update ist bereit. Deine Notizen bleiben erhalten.</span>
+    </div>
+    <button id="updateBannerLaterBtn" class="update-later-btn" type="button">Später</button>
+    <button id="updateBannerApplyBtn" class="primary-btn update-apply-btn" type="button">Jetzt aktualisieren</button>
   </div>
 
   <!-- ============================================================= -->

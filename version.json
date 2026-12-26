@@ -1,0 +1,9 @@
+{
+  "version": "1.1.0",
+  "releasedAt": "2026-12-26",
+  "notes": [
+    "Automatische Updateprüfung beim Start, im Hintergrund und bei der Rückkehr ins Fenster.",
+    "Neuer Update-Hinweis mit „Jetzt aktualisieren“ – ausstehende Notizen werden vorher gespeichert.",
+    "Einstellungen zeigen den Versionsstand und bieten eine manuelle Updateprüfung."
+  ]
+}

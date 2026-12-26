@@ -1,4 +1,5 @@
 import {
+  APP_VERSION,
   DEEPSEEK_BASE_URL,
   DEFAULT_MODEL_ID,
   VIEW_META,
@@ -7,6 +8,7 @@ import { hydrateIcons, icon } from './icons.js';
 import { MuziStore } from './store.js';
 import { MuziAssistant } from './ai/assistant.js';
 import { AiError } from './ai/deepseek.js';
+import { AppUpdater } from './updater.js';
 import {
   autoGrowTextarea,
   countWords,
@@ -104,6 +106,17 @@ const els = {
   confirmCancelBtn: $('confirmCancelBtn'),
   confirmOkBtn: $('confirmOkBtn'),
   toast: $('toast'),
+  updateBanner: $('updateBanner'),
+  updateBannerText: $('updateBannerText'),
+  updateBannerLaterBtn: $('updateBannerLaterBtn'),
+  updateBannerApplyBtn: $('updateBannerApplyBtn'),
+  currentVersionLabel: $('currentVersionLabel'),
+  updateStatusBadge: $('updateStatusBadge'),
+  updateStatusBadgeText: $('updateStatusBadgeText'),
+  updateStatusText: $('updateStatusText'),
+  updateReleaseNotes: $('updateReleaseNotes'),
+  updateLastChecked: $('updateLastChecked'),
+  checkUpdateBtn: $('checkUpdateBtn'),
 };
 
 const searchField = els.searchInput.closest('.search-field');
@@ -114,6 +127,7 @@ const advancedSettings = document.querySelector('.advanced-settings');
 
 const store = new MuziStore().init();
 const assistant = new MuziAssistant(() => store.settings);
+const updater = new AppUpdater({ currentVersion: APP_VERSION });
 
 let activeView = VIEW_META[store.ui.view] ? store.ui.view : 'all';
 let activeTag = activeView === 'tags' ? store.ui.activeTag : null;
@@ -132,6 +146,9 @@ let aiOpen = false;
 let aiPending = false;
 let aiController = null;
 const aiConversations = new Map();
+let latestUpdateState = updater.getState();
+let previousUpdateStatus = latestUpdateState.status;
+let updateDismissed = false;
 
 const schedulePersist = debounce(() => persistNow(), 450);
 
@@ -1071,6 +1088,104 @@ async function copyToClipboard(text) {
 }
 
 /* ================================================================
+   App-Update
+   ================================================================ */
+
+function updaterCopy(state) {
+  switch (state.status) {
+    case 'unsupported':
+      return {
+        badge: 'Nicht verfügbar',
+        text: 'Automatische Updates stehen in der installierten Web-App in einem aktuellen Browser zur Verfügung.',
+        button: 'Nicht verfügbar',
+      };
+    case 'checking':
+      return {
+        badge: 'Prüft …',
+        text: 'Suche nach einer neuen Version …',
+        button: 'Suche läuft …',
+      };
+    case 'available':
+      return {
+        badge: 'Update bereit',
+        text: state.error || (state.availableVersion
+          ? `Version ${state.availableVersion} ist bereit. Deine Notizen bleiben erhalten.`
+          : 'Eine neue Version ist bereit. Deine Notizen bleiben erhalten.'),
+        button: 'Jetzt aktualisieren',
+      };
+    case 'applying':
+      return {
+        badge: 'Wird geladen',
+        text: 'Die neue Version wird geladen. Deine Notizen sind gespeichert.',
+        button: 'Wird geladen …',
+      };
+    case 'error':
+      return {
+        badge: 'Prüfung nicht möglich',
+        text: state.error || 'Die Updateprüfung ist gerade nicht möglich.',
+        button: 'Erneut prüfen',
+      };
+    default:
+      return {
+        badge: state.lastCheckFailed ? 'Nicht erreichbar' : 'Aktuell',
+        text: state.lastCheckFailed
+          ? 'Die letzte Prüfung war nicht möglich. Du kannst es erneut versuchen.'
+          : 'Du bist auf dem neuesten Stand.',
+        button: 'Nach Updates suchen',
+      };
+  }
+}
+
+function renderUpdaterUi(state = latestUpdateState) {
+  latestUpdateState = state;
+  const copy = updaterCopy(state);
+  els.currentVersionLabel.textContent = state.currentVersion;
+  els.updateStatusBadge.dataset.status = state.status;
+  els.updateStatusBadgeText.textContent = copy.badge;
+  els.updateStatusText.textContent = copy.text;
+  els.updateLastChecked.textContent = state.lastCheckedAt
+    ? `Zuletzt geprüft: ${formatListDate(state.lastCheckedAt)}`
+    : 'Zuletzt geprüft: noch nicht.';
+
+  const checkEnabled = ['idle', 'error', 'available'].includes(state.status);
+  els.checkUpdateBtn.disabled = !checkEnabled;
+  els.checkUpdateBtn.textContent = copy.button;
+  els.checkUpdateBtn.classList.toggle('is-ready', state.status === 'available');
+
+  const notes = state.status === 'available' ? state.releaseNotes : [];
+  els.updateReleaseNotes.hidden = notes.length === 0;
+  els.updateReleaseNotes.innerHTML = notes.map((note) => `<li>${escapeHtml(note)}</li>`).join('');
+
+  const showBanner = state.status === 'available' && !updateDismissed;
+  els.updateBanner.hidden = !showBanner;
+  if (showBanner) {
+    els.updateBannerText.textContent = state.error || (state.availableVersion
+      ? `Version ${state.availableVersion} ist bereit. Deine Notizen bleiben erhalten.`
+      : 'Ein Update ist bereit. Deine Notizen bleiben erhalten.');
+  }
+}
+
+function handleUpdaterState(state) {
+  const becameAvailable = state.status === 'available' && previousUpdateStatus !== 'available';
+  if (becameAvailable) updateDismissed = false;
+  previousUpdateStatus = state.status;
+  latestUpdateState = state;
+  renderUpdaterUi(state);
+}
+
+function applyAvailableUpdate() {
+  if (latestUpdateState.status !== 'available') return;
+  flushPendingSave();
+  store.updateUi({ view: activeView, activeTag, activeNoteId, sidebarCollapsed });
+  updater.applyUpdate();
+}
+
+function initUpdater() {
+  updater.subscribe(handleUpdaterState);
+  void updater.init();
+}
+
+/* ================================================================
    Event-Verdrahtung
    ================================================================ */
 
@@ -1212,6 +1327,19 @@ function bindEvents() {
     els.importFileInput.value = '';
   });
   els.resetDataBtn.addEventListener('click', requestResetData);
+  els.checkUpdateBtn.addEventListener('click', () => {
+    if (latestUpdateState.status === 'available') {
+      applyAvailableUpdate();
+      return;
+    }
+    if (latestUpdateState.status === 'error') updater.retry();
+    else if (latestUpdateState.status === 'idle') updater.checkForUpdate({ manual: true });
+  });
+  els.updateBannerApplyBtn.addEventListener('click', applyAvailableUpdate);
+  els.updateBannerLaterBtn.addEventListener('click', () => {
+    updateDismissed = true;
+    renderUpdaterUi(latestUpdateState);
+  });
 
   // Bestätigungsdialog
   els.confirmCancelBtn.addEventListener('click', () => closeConfirm());
@@ -1355,14 +1483,6 @@ function bindEvents() {
    Start
    ================================================================ */
 
-function registerServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
-  if (!['http:', 'https:'].includes(location.protocol)) return;
-  navigator.serviceWorker.register('./sw.js').catch(() => {
-    // Die App funktioniert vollständig auch ohne Service Worker.
-  });
-}
-
 function start() {
   if (activeView !== 'tags') activeTag = null;
   updateSearchClear();
@@ -1372,7 +1492,7 @@ function start() {
   updateModelLabels();
   renderAll();
   bindEvents();
-  registerServiceWorker();
+  initUpdater();
 
   if (store.warning) showToast(store.warning, 6000);
   else if (!store.storageAvailable) showToast('Der lokale Speicher ist nicht verfügbar. Änderungen bleiben möglicherweise nicht erhalten.', 6000);

@@ -2292,6 +2292,233 @@ textarea:focus-visible,
   height: 14px;
 }
 
+.update-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-2);
+  font-size: 9.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.update-status-badge .status-dot {
+  width: 5px;
+  height: 5px;
+  background: var(--text-3);
+  box-shadow: none;
+}
+
+.update-status-badge[data-status="checking"] .status-dot {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(143, 223, 185, 0.55);
+  animation: savePulse 1s ease-in-out infinite;
+}
+
+.update-status-badge[data-status="available"],
+.update-status-badge[data-status="applying"] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.update-status-badge[data-status="available"] .status-dot,
+.update-status-badge[data-status="applying"] .status-dot {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(143, 223, 185, 0.55);
+}
+
+.update-status-badge[data-status="available"] .status-dot {
+  animation: savePulse 1.8s ease-in-out infinite;
+}
+
+.update-status-badge[data-status="error"],
+.update-status-badge[data-status="unsupported"] {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-2);
+}
+
+.update-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.update-current-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: rgba(183, 240, 210, 0.09);
+  color: var(--accent);
+}
+
+.update-current-mark .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.update-current-copy {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.update-current-copy strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.update-current-copy strong span {
+  color: var(--accent);
+  font-weight: 550;
+}
+
+.update-current-copy > span {
+  color: var(--text-3);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.update-check-btn {
+  height: 34px;
+  margin-left: auto;
+  padding: 0 11px;
+  border-radius: 12px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.update-check-btn.is-ready {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.update-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 10px 2px 0;
+  padding: 0 0 0 17px;
+  color: var(--text-2);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.update-notes li::marker {
+  color: var(--accent-strong);
+}
+
+.update-last-checked {
+  margin-top: 10px;
+  font-size: 10px;
+}
+
+.update-banner {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: min(720px, calc(100vw - 32px));
+  padding: 10px 10px 10px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(183, 240, 210, 0.12), transparent 38%),
+    rgba(23, 29, 36, 0.975);
+  box-shadow: 0 22px 65px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px);
+  transform: translateX(-50%);
+  animation: updateBannerIn 260ms var(--ease-out);
+}
+
+.update-banner-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.update-banner-icon .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.update-banner-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.update-banner-copy strong {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.update-banner-copy span {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 10.5px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.update-later-btn {
+  height: 34px;
+  margin-left: 2px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: 10.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.update-later-btn:hover {
+  color: var(--text);
+}
+
+.update-apply-btn {
+  height: 34px;
+  flex: 0 0 auto;
+  padding: 0 13px;
+  border-radius: 12px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
 .modal-foot {
   display: flex;
   align-items: center;
@@ -2429,6 +2656,11 @@ textarea:focus-visible,
 @keyframes messageIn {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes updateBannerIn {
+  from { opacity: 0; transform: translate(-50%, -10px) scale(0.985); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
 /* ================================================================

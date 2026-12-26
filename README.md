@@ -26,6 +26,7 @@ Eine ruhige, ablenkungsfreie Notizen-App für Windows – als installierbare Web
   - Modell: **DeepSeek 4.1 Flash (1214)** über den OpenAI-kompatiblen DeepSeek-Endpunkt
 - **Einstellungen:** API-Key, Modell/Provider, Speicherstatistik, Export, Import, Zurücksetzen
 - **PWA / Offline-Shell:** Manifest, App-Icons und Service Worker; die Oberfläche startet auch ohne Netz. Lediglich KI-Anfragen brauchen Internet und einen API-Key.
+- **Auto-Updater:** prüft automatisch auf neue Versionen, lädt sie im Hintergrund herunter und meldet sie mit einem Update-Hinweis. Mit „Jetzt aktualisieren“ werden ausstehende Notizen gespeichert und die neue Version geladen.
 
 ## Design
 
@@ -84,6 +85,28 @@ Jeder andere statische Server (z. B. `npx serve`, Live Server in VS Code) funkti
 
 In **Microsoft Edge** die Live-Adresse öffnen → Menü `…` → **Apps** → **Diese Site als App installieren**. In **Google Chrome** erscheint in der Adressleiste ein Installieren-Symbol bzw. `…` → **Muzi Notes installieren**. Danach startet Muzi Notes in einem eigenen Fenster und ist im Startmenü verfügbar. Der lokale Speicher hängt am Browserprofil.
 
+## Automatische Updates
+
+Muzi Notes wird über GitHub Pages ausgeliefert. Der Service Worker lädt eine neue App-Version im Hintergrund herunter. Sobald sie bereit ist, erscheint oben ein schwebender Hinweis **„Neue Version verfügbar“**:
+
+- **Jetzt aktualisieren** speichert zuerst alle ausstehenden Notizänderungen, übernimmt den neuen Service Worker und lädt die App neu.
+- **Später** blendet den Hinweis für diese Sitzung aus. Die neue Version wird beim nächsten Neuladen automatisch aktiv.
+- In den **Einstellungen** gibt es unter **App-Update** den aktuellen Versionsstand, die Versionshinweise, den Zeitpunkt der letzten Prüfung und den Button **Nach Updates suchen**.
+
+Gesucht wird automatisch beim Start, alle 30 Minuten, beim Online-Gehen und wenn Muzi Notes wieder sichtbar wird (höchstens einmal alle fünf Minuten). Der Updater ist als eigene Klasse in `src/updater.js` gekapselt; die Oberfläche in `src/app.js` reagiert nur auf seinen Status.
+
+### Update veröffentlichen
+
+Für eine neue Version werden drei Stellen gemeinsam gepflegt:
+
+1. `APP_VERSION` in `src/config.js`
+2. `version` und `notes` in `version.json`
+3. `CACHE_NAME` in `sw.js` (z. B. `muzi-notes-shell-v1.2.0`)
+
+Anschließend auf `main` pushen. GitHub Pages stellt die Dateien aus; der neue Service Worker installiert die geänderte App-Shell im Hintergrund und die App zeigt den Update-Hinweis. Der Inhalt von `version.json` wird bewusst nie aus dem App-Shell-Cache beantwortet. Ein Update bleibt auch dann sicher, wenn gerade eine Notiz bearbeitet wird: vor dem Neuladen läuft immer der lokale Speichervorgang.
+
+> **Einmaliger Wechsel von 1.0.0:** Die erste Fassung kannte den Updater noch nicht. Der neue Service Worker übernimmt deshalb nach der Veröffentlichung von 1.1.0 die Kontrolle und lädt bereits geöffnete Fenster einmal automatisch neu. Falls dein Browser diese automatische Fenster-Navigation einschränkt, lade Muzi Notes einmal manuell neu (oder schließe das Fenster und öffne es erneut). Ab 1.1.0 wird der Update-Hinweis automatisch angezeigt.
+
 ## Datenschutz & lokale Daten
 
 - Keine Anmeldung, kein Server-Backend, keine Telemetrie, keine Synchronisation.
@@ -101,10 +124,12 @@ muzi-notes/
 ├─ styles.css                 Designsystem, Layout, Animationen
 ├─ manifest.webmanifest       PWA-Metadaten und Icons
 ├─ sw.js                      Service Worker (App-Shell)
+├─ version.json               veröffentlichter Versionsstand und Release-Hinweise
 ├─ assets/                    Favicon und PNG-App-Icons
 └─ src/
    ├─ app.js                  UI-Zustand, Events, Verdrahtung
    ├─ config.js               Konstanten, Ansichtstexte, Prompts, Begrüßungsnotiz
+   ├─ updater.js              Update-Beobachtung, Statusmeldungen, kontrolliertes Neuladen
    ├─ store.js                Repository: Notizen, Settings, UI, Backup, Import
    ├─ utils.js                Text-, Datums-, Tag- und Sanitize-Helfer
    ├─ icons.js                Inline-SVG-Set
@@ -119,8 +144,10 @@ muzi-notes/
 
 ## Browser
 
-Für Version 1.0.0 wurde die App für aktuelle Chromium-Browser (Microsoft Edge, Google Chrome) auf Windows ausgelegt. Sie verwendet ES-Module, `contenteditable`, `execCommand` für die Basisformatierung und `localStorage`. Moderne Firefox-Versionen sollten ebenfalls funktionieren; Safari wurde nicht berücksichtigt.
+Für Version 1.1.0 wurde die App für aktuelle Chromium-Browser (Microsoft Edge, Google Chrome) auf Windows ausgelegt. Sie verwendet ES-Module, `contenteditable`, `execCommand` für die Basisformatierung und `localStorage`. Moderne Firefox-Versionen sollten ebenfalls funktionieren; Safari wurde nicht berücksichtigt.
 
 ## Version
+
+`1.1.0` – Auto-Updater mit automatischer Prüfung, Update-Hinweis und manueller Prüfung in den Einstellungen.
 
 `1.0.0` – erste Ausgabe von Muzi Notes.
