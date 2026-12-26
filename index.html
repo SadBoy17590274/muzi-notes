@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0f12">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Muzi Notes – ruhige, lokale Notizen-App mit fokussiertem Editor und DeepSeek-KI.">
+  <title>Muzi Notes</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="ambient ambient-a" aria-hidden="true"></div>
+  <div class="ambient ambient-b" aria-hidden="true"></div>
+
+  <div id="app" class="app-shell">
+    <!-- ============================================================= -->
+    <!-- Schwebende Sidebar                                             -->
+    <!-- ============================================================= -->
+    <aside id="sidebar" class="panel sidebar" aria-label="Navigation und Arbeitsbereiche">
+      <header class="sidebar-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">m</span>
+          <span class="brand-copy">
+            <strong>Muzi</strong>
+            <span>NOTES</span>
+          </span>
+        </div>
+        <button id="collapseSidebarBtn" class="icon-btn subtle" type="button"
+                title="Seitenleiste einklappen" aria-label="Seitenleiste einklappen">
+          <span class="icon" data-icon="panel-left-close" aria-hidden="true"></span>
+        </button>
+      </header>
+
+      <button id="newNoteSidebarBtn" class="new-note-btn" type="button">
+        <span class="icon" data-icon="plus" aria-hidden="true"></span>
+        <span>Neue Notiz</span>
+        <kbd>Ctrl N</kbd>
+      </button>
+
+      <label class="search-field" for="searchInput">
+        <span class="icon" data-icon="search" aria-hidden="true"></span>
+        <input id="searchInput" type="search" placeholder="Notizen durchsuchen …"
+               autocomplete="off" spellcheck="false" aria-label="Notizen durchsuchen">
+        <button id="searchClearBtn" class="search-clear" type="button"
+                title="Suche leeren" aria-label="Suche leeren">
+          <span class="icon" data-icon="x" aria-hidden="true"></span>
+        </button>
+      </label>
+
+      <nav class="side-nav" aria-label="Notizen filtern">
+        <button class="nav-item" type="button" data-view="inbox">
+          <span class="icon" data-icon="inbox" aria-hidden="true"></span>
+          <span class="nav-label">Inbox</span>
+          <span class="nav-count" data-count="inbox">0</span>
+        </button>
+        <button class="nav-item" type="button" data-view="today">
+          <span class="icon" data-icon="sun" aria-hidden="true"></span>
+          <span class="nav-label">Heute</span>
+          <span class="nav-count" data-count="today">0</span>
+        </button>
+        <button class="nav-item" type="button" data-view="all">
+          <span class="icon" data-icon="notes" aria-hidden="true"></span>
+          <span class="nav-label">Alle Notizen</span>
+          <span class="nav-count" data-count="all">0</span>
+        </button>
+        <button class="nav-item" type="button" data-view="pinned">
+          <span class="icon" data-icon="pin" aria-hidden="true"></span>
+          <span class="nav-label">Angeheftet</span>
+          <span class="nav-count" data-count="pinned">0</span>
+        </button>
+        <button class="nav-item" type="button" data-view="tags">
+          <span class="icon" data-icon="tag" aria-hidden="true"></span>
+          <span class="nav-label">Tags</span>
+          <span class="nav-count" data-count="tags">0</span>
+        </button>
+      </nav>
+
+      <section class="sidebar-tags" aria-labelledby="sidebarTagsTitle">
+        <div class="side-section-head">
+          <span id="sidebarTagsTitle">DEINE TAGS</span>
+          <span id="sidebarTagTotal" class="tag-total"></span>
+        </div>
+        <div id="sidebarTags" class="sidebar-tag-cloud"></div>
+      </section>
+
+      <footer class="sidebar-foot">
+        <div class="local-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Alles bleibt lokal</span>
+        </div>
+        <button id="openSettingsBtn" class="settings-btn" type="button">
+          <span class="settings-icon"><span class="icon" data-icon="settings" aria-hidden="true"></span></span>
+          <span class="settings-copy">
+            <strong>Einstellungen</strong>
+            <small>API-Key &amp; Speicher</small>
+          </span>
+          <span class="icon chevron" data-icon="chevron-right" aria-hidden="true"></span>
+        </button>
+      </footer>
+    </aside>
+
+    <!-- ============================================================= -->
+    <!-- Notizliste                                                     -->
+    <!-- ============================================================= -->
+    <section id="notesPanel" class="panel notes-panel" aria-label="Notizenliste">
+      <header class="notes-head">
+        <div class="notes-head-top">
+          <button id="showSidebarBtn" class="icon-btn menu-toggle" type="button"
+                  title="Seitenleiste anzeigen" aria-label="Seitenleiste anzeigen">
+            <span class="icon" data-icon="menu" aria-hidden="true"></span>
+          </button>
+          <span class="eyebrow" id="notesEyebrow">DEIN RAUM</span>
+        </div>
+        <div class="notes-head-title">
+          <h1 id="notesHeading">Alle Notizen</h1>
+          <span id="notesCount" class="count-badge">0</span>
+        </div>
+        <p id="notesSubtitle" class="notes-subtitle">Alles, was du festhalten möchtest.</p>
+      </header>
+      <div id="notesList" class="notes-list"></div>
+    </section>
+
+    <!-- ============================================================= -->
+    <!-- Editor / Schreibfläche                                         -->
+    <!-- ============================================================= -->
+    <main id="editorPanel" class="panel editor-panel" aria-label="Notizeditor">
+      <div id="editorEmpty" class="editor-empty" hidden>
+        <div class="empty-mark"><span class="icon" data-icon="note" aria-hidden="true"></span></div>
+        <span class="eyebrow">EIN RUHIGER PLATZ</span>
+        <h2 id="editorEmptyTitle">Noch keine Notiz ausgewählt</h2>
+        <p id="editorEmptyText">Wähle links eine Notiz aus oder beginne mit einem leeren Blatt.</p>
+        <button id="newNoteEmptyBtn" class="primary-btn" type="button">
+          <span class="icon" data-icon="plus" aria-hidden="true"></span>
+          Neue Notiz
+        </button>
+      </div>
+
+      <div id="editorActive" class="editor-wrap">
+        <header class="editor-head">
+          <div class="editor-head-left">
+            <button id="showSidebarFromEditorBtn" class="icon-btn menu-toggle editor-menu-btn" type="button"
+                    title="Seitenleiste anzeigen" aria-label="Seitenleiste anzeigen">
+              <span class="icon" data-icon="menu" aria-hidden="true"></span>
+            </button>
+            <span class="crumb" id="editorBreadcrumb">Alle Notizen</span>
+          </div>
+          <div class="editor-actions">
+            <button id="pinBtn" class="icon-btn" type="button" title="Notiz anheften" aria-label="Notiz anheften">
+              <span class="icon" data-icon="pin" aria-hidden="true"></span>
+            </button>
+            <button id="deleteNoteBtn" class="icon-btn" type="button" title="Notiz löschen" aria-label="Notiz löschen">
+              <span class="icon" data-icon="trash" aria-hidden="true"></span>
+            </button>
+            <button id="focusBtn" class="soft-btn focus-btn" type="button" title="Fokusmodus (Strg+Umschalt+F)">
+              <span class="icon" data-icon="focus" aria-hidden="true"></span>
+              <span id="focusBtnLabel">Fokus</span>
+            </button>
+          </div>
+        </header>
+
+        <div id="editorScroll" class="editor-scroll">
+          <div class="editor-sheet">
+            <div class="note-meta-line">
+              <span id="noteDate">Heute</span>
+              <span class="meta-dot" aria-hidden="true"></span>
+              <span id="noteReadInfo">1 Min. Lesezeit</span>
+            </div>
+
+            <input id="noteTitle" class="note-title" type="text" maxlength="180"
+                   placeholder="Ohne Titel" autocomplete="off" spellcheck="false"
+                   aria-label="Titel der Notiz">
+
+            <div class="tag-row">
+              <div id="noteTags" class="note-tags"></div>
+              <button id="addTagBtn" class="tag-add-btn" type="button" title="Tag hinzufügen">
+                <span class="icon" data-icon="plus" aria-hidden="true"></span>
+                Tag
+              </button>
+              <input id="tagInput" class="tag-input" type="text" maxlength="28"
+                     placeholder="Tag hinzufügen …" hidden autocomplete="off"
+                     aria-label="Neuen Tag eingeben">
+            </div>
+
+            <div class="editor-toolbar" role="toolbar" aria-label="Textformatierung">
+              <button class="tool-btn" type="button" data-command="bold" title="Fett (Strg+B)" aria-label="Fett">
+                <span class="icon" data-icon="bold" aria-hidden="true"></span>
+              </button>
+              <button class="tool-btn" type="button" data-command="italic" title="Kursiv (Strg+I)" aria-label="Kursiv">
+                <span class="icon" data-icon="italic" aria-hidden="true"></span>
+              </button>
+              <button class="tool-btn" type="button" data-command="underline" title="Unterstrichen (Strg+U)" aria-label="Unterstrichen">
+                <span class="icon" data-icon="underline" aria-hidden="true"></span>
+              </button>
+              <button class="tool-btn" type="button" data-command="strikeThrough" title="Durchgestrichen" aria-label="Durchgestrichen">
+                <span class="icon" data-icon="strike" aria-hidden="true"></span>
+              </button>
+              <span class="tool-separator" aria-hidden="true"></span>
+              <button class="tool-btn" type="button" data-block="h2" title="Überschrift" aria-label="Überschrift">
+                <span class="icon" data-icon="heading" aria-hidden="true"></span>
+              </button>
+              <button class="tool-btn" type="button" data-command="insertUnorderedList" title="Aufzählung" aria-label="Aufzählung">
+                <span class="icon" data-icon="bullets" aria-hidden="true"></span>
+              </button>
+              <button class="tool-btn" type="button" data-command="insertOrderedList" title="Nummerierte Liste" aria-label="Nummerierte Liste">
+                <span class="icon" data-icon="ordered-list" aria-hidden="true"></span>
+              </button>
+              <button class="tool-btn" type="button" data-block="blockquote" title="Zitat" aria-label="Zitat">
+                <span class="icon" data-icon="quote" aria-hidden="true"></span>
+              </button>
+              <button class="tool-btn" type="button" data-block="pre" title="Codeblock" aria-label="Codeblock">
+                <span class="icon" data-icon="code" aria-hidden="true"></span>
+              </button>
+              <span class="tool-separator" aria-hidden="true"></span>
+              <button class="tool-btn" type="button" data-block="p" title="Formatierung entfernen" aria-label="Formatierung entfernen">
+                <span class="icon" data-icon="eraser" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <div class="editor-surface">
+              <div id="editor" class="editor" contenteditable="true" role="textbox" aria-multiline="true"
+                   aria-label="Inhalt der Notiz" spellcheck="true"></div>
+              <div id="editorPlaceholder" class="editor-placeholder" aria-hidden="true">Schreib los …</div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="editor-status">
+          <div class="status-left">
+            <span id="saveDot" class="save-dot" aria-hidden="true"></span>
+            <span id="saveStatus">Lokal gespeichert</span>
+            <span class="status-sep" aria-hidden="true">·</span>
+            <span id="wordCount">0 Wörter</span>
+          </div>
+          <span id="savedAt" class="saved-at"></span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================================================= -->
+  <!-- Schwebende AI-Kugel und Overlay                                -->
+  <!-- ============================================================= -->
+  <button id="aiOrb" class="ai-orb" type="button" aria-label="Muzi AI öffnen"
+          aria-controls="aiPanel" aria-expanded="false" title="Muzi AI – Notiz-Assistent">
+    <span class="ai-orb-glow" aria-hidden="true"></span>
+    <span class="ai-orb-shine" aria-hidden="true"></span>
+    <span class="ai-orb-glyph" aria-hidden="true"><span class="icon" data-icon="sparkles"></span></span>
+  </button>
+
+  <section id="aiPanel" class="ai-panel" aria-label="Muzi AI" aria-hidden="true">
+    <header class="ai-head">
+      <div class="ai-identity">
+        <span class="ai-avatar" aria-hidden="true"><span class="icon" data-icon="sparkles"></span></span>
+        <div>
+          <strong>Muzi AI</strong>
+          <span id="aiModelLabel">DeepSeek 4.1 Flash (1214)</span>
+        </div>
+      </div>
+      <button id="aiCloseBtn" class="icon-btn" type="button" title="KI-Overlay schließen" aria-label="KI-Overlay schließen">
+        <span class="icon" data-icon="x" aria-hidden="true"></span>
+      </button>
+    </header>
+
+    <div id="aiMessages" class="ai-messages" role="log" aria-live="polite"></div>
+
+    <div class="ai-quick-actions" aria-label="Schnelle Aktionen für die aktuelle Notiz">
+      <button class="quick-action" type="button" data-ai-action="summarize">
+        <span class="icon" data-icon="sparkles" aria-hidden="true"></span>
+        Zusammenfassen
+      </button>
+      <button class="quick-action" type="button" data-ai-action="bullets">
+        <span class="icon" data-icon="bullets" aria-hidden="true"></span>
+        Stichpunkte
+      </button>
+      <button class="quick-action" type="button" data-ai-action="polish">
+        <span class="icon" data-icon="wand" aria-hidden="true"></span>
+        Text glätten
+      </button>
+    </div>
+
+    <form id="aiForm" class="ai-form" autocomplete="off">
+      <label class="sr-only" for="aiInput">Frage an Muzi AI</label>
+      <textarea id="aiInput" rows="1" placeholder="Frag Muzi über deine Notiz …" maxlength="4000"></textarea>
+      <button id="aiSendBtn" class="ai-send-btn" type="submit" title="Senden" aria-label="Nachricht senden">
+        <span class="icon" data-icon="arrow-up" aria-hidden="true"></span>
+      </button>
+    </form>
+    <p class="ai-footnote">
+      <span class="status-dot" aria-hidden="true"></span>
+      Key bleibt lokal · Anfragen gehen nur an DeepSeek, wenn du sie sendest.
+    </p>
+  </section>
+
+  <!-- ============================================================= -->
+  <!-- Einstellungen                                                  -->
+  <!-- ============================================================= -->
+  <div id="settingsOverlay" class="overlay" hidden>
+    <section class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <header class="modal-head">
+        <div class="modal-title-wrap">
+          <span class="modal-icon"><span class="icon" data-icon="settings" aria-hidden="true"></span></span>
+          <div>
+            <span class="eyebrow">DEIN ZUGANG</span>
+            <h2 id="settingsTitle">Einstellungen</h2>
+          </div>
+        </div>
+        <button id="settingsCloseBtn" class="icon-btn" type="button" title="Schließen" aria-label="Einstellungen schließen">
+          <span class="icon" data-icon="x" aria-hidden="true"></span>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <section class="settings-section">
+          <div class="settings-section-head">
+            <h3>KI-Verbindung</h3>
+            <span class="local-badge"><span class="status-dot" aria-hidden="true"></span> Lokal gespeichert</span>
+          </div>
+          <label class="field-label" for="apiKeyInput">DeepSeek API-Key</label>
+          <div class="key-field">
+            <span class="icon field-icon" data-icon="key" aria-hidden="true"></span>
+            <input id="apiKeyInput" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"
+                   aria-describedby="apiKeyHelp">
+            <button id="toggleKeyBtn" class="field-action" type="button" title="Key anzeigen" aria-label="Key anzeigen">
+              <span class="icon" data-icon="eye" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p id="apiKeyHelp" class="field-help">
+            Der Key bleibt in diesem Browser auf diesem Gerät. Er wird nur für deine KI-Anfragen an DeepSeek verwendet und nicht in Backups exportiert.
+          </p>
+
+          <div class="model-card">
+            <div class="model-orb" aria-hidden="true"></div>
+            <div class="model-copy">
+              <strong id="modelLabel">DeepSeek 4.1 Flash (1214)</strong>
+              <span>Standardmodell · Antworten auf Deutsch</span>
+            </div>
+            <span class="active-chip">Bevorzugt</span>
+          </div>
+
+          <details class="advanced-settings">
+            <summary>Provider &amp; Modell anpassen</summary>
+            <div class="advanced-grid">
+              <label class="field-label" for="baseUrlInput">API-Basis-URL</label>
+              <input id="baseUrlInput" class="text-input" type="url" inputmode="url" spellcheck="false"
+                     autocomplete="off" placeholder="https://api.deepseek.com">
+              <label class="field-label" for="modelInput">Modell-ID</label>
+              <input id="modelInput" class="text-input" type="text" spellcheck="false"
+                     autocomplete="off" placeholder="deepseek-flash">
+              <p class="field-help advanced-help">
+                OpenAI-kompatibler Chat-Completions-Endpunkt. Die KI-Schicht ist separat aufgebaut, sodass du Modell oder Anbieter hier wechseln kannst.
+              </p>
+            </div>
+          </details>
+        </section>
+
+        <section class="settings-section storage-section">
+          <div class="settings-section-head">
+            <h3>Lokale Speicherung</h3>
+            <span class="active-chip soft">Nur auf diesem Gerät</span>
+          </div>
+          <div class="storage-stats">
+            <div class="stat-card">
+              <strong id="storageNotesCount">0</strong>
+              <span>Notizen</span>
+            </div>
+            <div class="stat-card">
+              <strong id="storageSize">0 KB</strong>
+              <span>belegt</span>
+            </div>
+            <div class="stat-card">
+              <strong id="storageUpdated">–</strong>
+              <span>zuletzt gespeichert</span>
+            </div>
+          </div>
+          <p class="field-help">
+            Notizen, Tags, Favoriten und Einstellungen liegen im localStorage dieses Browsers. Es gibt kein Konto und keine Cloud-Synchronisation. Für ein eigenes Backup kannst du eine Sicherung exportieren.
+          </p>
+          <div class="storage-actions">
+            <button id="exportBtn" class="secondary-btn" type="button">
+              <span class="icon" data-icon="download" aria-hidden="true"></span>
+              Sicherung exportieren
+            </button>
+            <button id="importBtn" class="secondary-btn" type="button">
+              <span class="icon" data-icon="upload" aria-hidden="true"></span>
+              Sicherung importieren
+            </button>
+            <button id="resetDataBtn" class="danger-ghost-btn" type="button">
+              <span class="icon" data-icon="trash" aria-hidden="true"></span>
+              Lokale Daten löschen
+            </button>
+          </div>
+          <input id="importFileInput" type="file" accept=".json,application/json" hidden>
+        </section>
+      </div>
+
+      <footer class="modal-foot">
+        <span class="modal-foot-note">Änderungen gelten für diesen Browser.</span>
+        <div class="modal-foot-actions">
+          <button id="settingsCancelBtn" class="secondary-btn" type="button">Abbrechen</button>
+          <button id="settingsSaveBtn" class="primary-btn" type="button">Speichern</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <!-- ============================================================= -->
+  <!-- Bestätigungsdialog                                             -->
+  <!-- ============================================================= -->
+  <div id="confirmOverlay" class="overlay" hidden>
+    <section class="modal confirm-modal" role="alertdialog" aria-modal="true"
+             aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <div class="confirm-icon"><span class="icon" data-icon="alert" aria-hidden="true"></span></div>
+      <h2 id="confirmTitle">Bist du sicher?</h2>
+      <p id="confirmMessage"></p>
+      <div class="modal-foot-actions confirm-actions">
+        <button id="confirmCancelBtn" class="secondary-btn" type="button">Abbrechen</button>
+        <button id="confirmOkBtn" class="primary-btn danger" type="button">Löschen</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript-note">Muzi Notes benötigt JavaScript. Bitte aktiviere JavaScript in deinem Browser.</div>
+  </noscript>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
